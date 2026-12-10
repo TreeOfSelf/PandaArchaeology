@@ -19,6 +19,7 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
+import net.minecraft.world.item.Items;
 import net.minecraft.world.item.component.ItemLore;
 
 import java.io.IOException;
@@ -48,10 +49,41 @@ public class DespawnedItemManager {
     public DespawnedItemManager(Path worldSavePath, HolderLookup.Provider registries) {
         this.dataFile = worldSavePath.resolve("despawned_items.dat");
         this.registries = registries;
-        load();
+        if (dataFile.toFile().exists()) loadFrom(dataFile);
+        importPending(worldSavePath.resolve("despawned_items_import.dat"));
+    }
+
+    // One-time import: a file in the pool's own format is added whole (no item limit), then renamed so it never loads twice
+    private void importPending(Path importFile) {
+        if (!importFile.toFile().exists()) return;
+        int added = loadFrom(importFile);
+        save();
+        try {
+            Files.move(importFile, importFile.resolveSibling("despawned_items_import.dat.imported-" + System.currentTimeMillis()));
+        } catch (IOException e) {
+            throw new RuntimeException("Imported " + added + " items but could not rename " + importFile + ": remove it before the next start", e);
+        }
+        PandaArcheology.LOGGER.info("Imported {} items into the despawned item pool", added);
+    }
+
+    // Heads, books and maps are one of a kind, so the per-type limit never applies to them; named/lore items per config
+    static boolean skipsLimit(ItemStack item) {
+        if (item.is(Items.PLAYER_HEAD) || item.is(Items.WRITTEN_BOOK) || item.is(Items.WRITABLE_BOOK) || item.is(Items.FILLED_MAP)) return true;
+        if (PandaArcheology.keepAllNamed && item.has(DataComponents.CUSTOM_NAME)) return true;
+        if (PandaArcheology.keepAllLore) {
+            ItemLore lore = item.get(DataComponents.LORE);
+            if (lore != null && !lore.lines().isEmpty()) return true;
+        }
+        return false;
     }
 
     public void addItem(ItemStack item, String string) {
+        if (skipsLimit(item)) {
+            despawnedItems.add(item);
+            despawnedItemsOwners.add(string);
+            despawnedItemsTimes.add(System.currentTimeMillis());
+            return;
+        }
         int occurences = 0;
         for (ItemStack despawnedItem : despawnedItems) {
             if (despawnedItem.getItem() == item.getItem()) occurences++;
@@ -132,19 +164,16 @@ public class DespawnedItemManager {
         }
     }
 
-    private void load() {
-        if (!dataFile.toFile().exists()) {
-            return;
-        }
-
+    private int loadFrom(Path file) {
+        int added = 0;
         try {
-            CompoundTag compound = NbtIo.readCompressed(dataFile, NbtAccounter.unlimitedHeap());
+            CompoundTag compound = NbtIo.readCompressed(file, NbtAccounter.unlimitedHeap());
             Optional<ListTag> nbtList = compound.getList("DespawnedItems");
             Optional<ListTag> nbtListOwners = compound.getList("DespawnedOwners");
             Optional<ListTag> nbtListTimes = compound.getList("DespawnedTimes");
 
             if (nbtList.isEmpty() || nbtListOwners.isEmpty() || nbtListTimes.isEmpty()) {
-                return;
+                return 0;
             }
 
             ListTag items = nbtList.get();
@@ -190,6 +219,7 @@ public class DespawnedItemManager {
                     } else {
                         despawnedItemsTimes.add(0L);
                     }
+                    added++;
                 } catch (Exception e) {
                     PandaArcheology.LOGGER.info("Skipping despawned item at index {} due to error: {}", i, e.getMessage());
                 }
@@ -198,6 +228,7 @@ public class DespawnedItemManager {
         } catch (IOException e) {
             throw new RuntimeException(e);
         }
+        return added;
     }
 
     public static class itemData {

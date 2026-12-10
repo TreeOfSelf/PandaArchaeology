@@ -29,6 +29,8 @@ public class PandaArcheology implements ModInitializer {
 	public static int fishingChance;
 	public static int brushChance;
 	public static int luckMultiplier;
+	public static boolean keepAllNamed;
+	public static boolean keepAllLore;
 
 	@Override
 	public void onInitialize() {
@@ -108,6 +110,20 @@ public class PandaArcheology implements ModInitializer {
 					needsUpdate = true;
 				}
 
+				if (json.has("keepAllNamed")) {
+					keepAllNamed = json.get("keepAllNamed").getAsBoolean();
+				} else {
+					keepAllNamed = true;
+					needsUpdate = true;
+				}
+
+				if (json.has("keepAllLore")) {
+					keepAllLore = json.get("keepAllLore").getAsBoolean();
+				} else {
+					keepAllLore = false;
+					needsUpdate = true;
+				}
+
 				if (needsUpdate) {
 					saveConfig();
 					LOGGER.info("Updated configuration file with missing values.");
@@ -132,6 +148,8 @@ public class PandaArcheology implements ModInitializer {
 		json.addProperty("fishingChance", fishingChance);
 		json.addProperty("brushChance", brushChance);
 		json.addProperty("luckMultiplier", luckMultiplier);
+		json.addProperty("keepAllNamed", keepAllNamed);
+		json.addProperty("keepAllLore", keepAllLore);
 
 		CONFIG_FILE.getParentFile().mkdirs();
 
@@ -150,6 +168,8 @@ public class PandaArcheology implements ModInitializer {
 		fishingChance = 100;
 		brushChance = 10;
 		luckMultiplier = 3;
+		keepAllNamed = true;
+		keepAllLore = false;
 
 		saveConfig();
 		LOGGER.info("Created default configuration file.");

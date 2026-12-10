@@ -17,10 +17,18 @@ config/PandaArchaeology.json generated at runtime
   "onlyPlayerOwned": false,      //Only player dropped items will be added 
   "itemLimit": 10,               //The max amount of any item type (set 0 to disable)
   "fishingChance": 60,           //The 1 in x chance to find a despawned item when fishing 
-  "brushChance": 10              //The 1 in x chance to find a despawned item when brushing 
-  "luckMultiplier": 3            //How strongly luck improves your chances of discovery
+  "brushChance": 10,             //The 1 in x chance to find a despawned item when brushing 
+  "luckMultiplier": 3,           //How strongly luck improves your chances of discovery
+  "keepAllNamed": true,          //Renamed items ignore itemLimit
+  "keepAllLore": false           //Items with any lore ignore itemLimit
 }
 ```
+
+Player heads, written and writable books, and filled maps always ignore `itemLimit`.
+
+## Importing items
+
+Put a file named `despawned_items_import.dat` (same format as `despawned_items.dat`) in the world folder. At the next start every item in it is added to the pool, ignoring `itemLimit`, and the file is renamed to `despawned_items_import.dat.imported-<time>`.
 
 ## Try it out
 `hardcoreanarchy.gay`   (Deathban Anarchy)  
