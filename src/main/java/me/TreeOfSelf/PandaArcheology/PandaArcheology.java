@@ -2,6 +2,8 @@ package me.TreeOfSelf.PandaArcheology;
 
 import com.google.gson.Gson;
 import com.google.gson.GsonBuilder;
+import com.google.gson.JsonArray;
+import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
@@ -15,6 +17,8 @@ import java.io.FileReader;
 import java.io.FileWriter;
 import java.io.IOException;
 import java.nio.file.Path;
+import java.util.ArrayList;
+import java.util.List;
 
 public class PandaArcheology implements ModInitializer {
     public static final Logger LOGGER = LoggerFactory.getLogger("pandaarcheology");
@@ -31,6 +35,17 @@ public class PandaArcheology implements ModInitializer {
 	public static int luckMultiplier;
 	public static boolean keepAllNamed;
 	public static boolean keepAllLore;
+	// Item ids (or #tags) that ignore itemLimit
+	public static List<String> uncappedItems;
+	public static final List<String> DEFAULT_UNCAPPED = List.of(
+			"#minecraft:shulker_boxes", "minecraft:player_head", "minecraft:written_book", "minecraft:writable_book",
+			"minecraft:filled_map", "minecraft:totem_of_undying", "minecraft:enchanted_golden_apple", "minecraft:golden_apple",
+			"minecraft:elytra", "minecraft:mace", "minecraft:heavy_core", "minecraft:trident", "minecraft:nether_star",
+			"minecraft:beacon", "minecraft:dragon_egg", "minecraft:dragon_head", "minecraft:ancient_debris",
+			"minecraft:netherite_scrap", "minecraft:netherite_ingot", "minecraft:netherite_block",
+			"minecraft:netherite_upgrade_smithing_template", "minecraft:netherite_sword", "minecraft:netherite_axe",
+			"minecraft:netherite_pickaxe", "minecraft:netherite_shovel", "minecraft:netherite_hoe", "minecraft:netherite_spear",
+			"minecraft:netherite_helmet", "minecraft:netherite_chestplate", "minecraft:netherite_leggings", "minecraft:netherite_boots");
 
 	@Override
 	public void onInitialize() {
@@ -124,6 +139,14 @@ public class PandaArcheology implements ModInitializer {
 					needsUpdate = true;
 				}
 
+				if (json.has("uncappedItems") && json.get("uncappedItems").isJsonArray()) {
+					uncappedItems = new ArrayList<>();
+					for (JsonElement e : json.getAsJsonArray("uncappedItems")) uncappedItems.add(e.getAsString());
+				} else {
+					uncappedItems = new ArrayList<>(DEFAULT_UNCAPPED);
+					needsUpdate = true;
+				}
+
 				if (needsUpdate) {
 					saveConfig();
 					LOGGER.info("Updated configuration file with missing values.");
@@ -150,6 +173,9 @@ public class PandaArcheology implements ModInitializer {
 		json.addProperty("luckMultiplier", luckMultiplier);
 		json.addProperty("keepAllNamed", keepAllNamed);
 		json.addProperty("keepAllLore", keepAllLore);
+		JsonArray uncapped = new JsonArray();
+		for (String id : uncappedItems) uncapped.add(id);
+		json.add("uncappedItems", uncapped);
 
 		CONFIG_FILE.getParentFile().mkdirs();
 
@@ -170,6 +196,7 @@ public class PandaArcheology implements ModInitializer {
 		luckMultiplier = 3;
 		keepAllNamed = true;
 		keepAllLore = false;
+		uncappedItems = new ArrayList<>(DEFAULT_UNCAPPED);
 
 		saveConfig();
 		LOGGER.info("Created default configuration file.");

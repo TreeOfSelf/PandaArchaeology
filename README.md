@@ -20,11 +20,12 @@ config/PandaArchaeology.json generated at runtime
   "brushChance": 10,             //The 1 in x chance to find a despawned item when brushing 
   "luckMultiplier": 3,           //How strongly luck improves your chances of discovery
   "keepAllNamed": true,          //Renamed items ignore itemLimit
-  "keepAllLore": false           //Items with any lore ignore itemLimit
+  "keepAllLore": false,          //Items with any lore ignore itemLimit
+  "uncappedItems": [...]         //Item ids or #tags that ignore itemLimit
 }
 ```
 
-Player heads, written and writable books, and filled maps always ignore `itemLimit`.
+`uncappedItems` defaults to shulker boxes (`#minecraft:shulker_boxes`), player heads, written/writable books, filled maps, totems, golden and enchanted golden apples, elytra, maces, heavy cores, tridents, nether stars, beacons, the dragon egg and head, and all netherite items.
 
 ## Importing items
 

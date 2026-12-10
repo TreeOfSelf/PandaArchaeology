@@ -19,7 +19,10 @@ import net.minecraft.network.chat.Component;
 import net.minecraft.network.chat.ComponentSerialization;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.item.ItemStack;
-import net.minecraft.world.item.Items;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.Identifier;
+import net.minecraft.tags.TagKey;
 import net.minecraft.world.item.component.ItemLore;
 
 import java.io.IOException;
@@ -66,9 +69,17 @@ public class DespawnedItemManager {
         PandaArcheology.LOGGER.info("Imported {} items into the despawned item pool", added);
     }
 
-    // Heads, books and maps are one of a kind, so the per-type limit never applies to them; named/lore items per config
+    // uncappedItems (config): item ids or #tags that never count toward itemLimit; named/lore items per config
     static boolean skipsLimit(ItemStack item) {
-        if (item.is(Items.PLAYER_HEAD) || item.is(Items.WRITTEN_BOOK) || item.is(Items.WRITABLE_BOOK) || item.is(Items.FILLED_MAP)) return true;
+        String id = BuiltInRegistries.ITEM.getKey(item.getItem()).toString();
+        for (String entry : PandaArcheology.uncappedItems) {
+            if (entry.startsWith("#")) {
+                Identifier tag = Identifier.tryParse(entry.substring(1));
+                if (tag != null && item.is(TagKey.create(Registries.ITEM, tag))) return true;
+            } else if (entry.equals(id)) {
+                return true;
+            }
+        }
         if (PandaArcheology.keepAllNamed && item.has(DataComponents.CUSTOM_NAME)) return true;
         if (PandaArcheology.keepAllLore) {
             ItemLore lore = item.get(DataComponents.LORE);
